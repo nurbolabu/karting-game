@@ -27,8 +27,8 @@ function loadAccount(): Account | null {
   } catch { return null; }
 }
 
-// Live animated preview: the snow night track with cars circulating,
-// snowfall and the big tree in the infield — the menu is alive before the start.
+// Static track scheme preview: white outline ribbon on dark navy with one
+// parked car at the start — drawn once, no animation (Mini Racer style card).
 function LivePreview({ trackId }: { trackId: TrackId }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -36,84 +36,64 @@ function LivePreview({ trackId }: { trackId: TrackId }) {
     const ctx = cv.getContext('2d'); if (!ctx) return;
     const track = buildTrack(TRACKS[trackId]);
     const { minX, minY, maxX, maxY } = track.bbox;
-    const pad = 130;
-    const cars = Array.from({ length: 6 }, (_, i) => ({
-      off: (i / 6) * track.length,
-      speed: 210 + (i % 3) * 35,
-      lat: [-30, 18, -8, 26, -22, 6][i],
-      color: ['#ff2d55', '#2e9bff', '#ffb020', '#ff6b9d', '#ffc21c', '#ff7a45'][i],
-    }));
-    const flakes = Array.from({ length: 55 }, () => ({
-      x: Math.random(), y: Math.random(), s: 0.6 + Math.random() * 1.6, v: 0.02 + Math.random() * 0.05,
-    }));
-    let raf = 0; let last = performance.now();
-    const draw = (now: number) => {
-      raf = requestAnimationFrame(draw);
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      const W = cv.clientWidth, H = cv.clientHeight;
+    const draw = () => {
+      const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, '#121a33'); bg.addColorStop(1, '#070a16');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      const pad = 90;
       const sc = Math.min(W / (maxX - minX + pad * 2), H / (maxY - minY + pad * 2));
       const mx = (x: number) => (x - minX + pad) * sc;
       const my = (y: number) => (y - minY + pad) * sc;
-      // night snowfield
-      const bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#b9d6ee'); bg.addColorStop(1, '#dcebf7');
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
       const path = () => {
         ctx.beginPath();
         track.samples.forEach((s, i) => { if (i % 2 === 0) { if (i === 0) ctx.moveTo(mx(s.x), my(s.y)); else ctx.lineTo(mx(s.x), my(s.y)); } });
         ctx.closePath();
       };
       ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(56,189,248,0.9)'; ctx.lineWidth = (TRACKS[trackId].width + 22) * sc; path(); ctx.stroke();
-      ctx.strokeStyle = '#59616e'; ctx.lineWidth = TRACKS[trackId].width * sc; path(); ctx.stroke();
-      ctx.strokeStyle = 'rgba(219,234,254,0.85)'; ctx.lineWidth = 1.6;
-      ctx.setLineDash([9, 12]); path(); ctx.stroke(); ctx.setLineDash([]);
-      // garland bulbs along both edges
-      const cols = ['#ff4757', '#2ed573', '#ffa502', '#54a0ff', '#ffd94a'];
-      track.samples.forEach((s, i) => {
-        if (i % 12 !== 0) return;
-        for (const side of [-1, 1]) {
-          const lat = side * (TRACKS[trackId].width / 2 + 16);
-          ctx.fillStyle = cols[(i / 12 + (side > 0 ? 2 : 0)) % 5];
-          ctx.beginPath(); ctx.arc(mx(s.x + s.nx * lat), my(s.y + s.ny * lat), 2.1, 0, Math.PI * 2); ctx.fill();
-        }
-      });
-      // big tree in the centre
-      const tx = mx((minX + maxX) / 2), ty = my((minY + maxY) / 2);
-      ctx.fillStyle = '#1e5233';
-      for (let k = 0; k < 3; k++) {
-        const w = (44 - k * 10) * sc * 2.2, top = ty - (46 - k * 13) * sc * 2.2;
-        ctx.beginPath(); ctx.moveTo(tx - w / 2, top + 22 * sc * 2.2); ctx.lineTo(tx, top); ctx.lineTo(tx + w / 2, top + 22 * sc * 2.2); ctx.closePath(); ctx.fill();
+      const w = TRACKS[trackId].width;
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = (w + 30) * sc; path(); ctx.stroke();
+      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = (w + 8) * sc; path(); ctx.stroke();
+      ctx.strokeStyle = '#0d1327'; ctx.lineWidth = (w - 16) * sc; path(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = Math.max(1.3, 2 * sc);
+      ctx.setLineDash([10, 14]); path(); ctx.stroke(); ctx.setLineDash([]);
+      // start checker line
+      const s0 = track.samples[0];
+      ctx.save(); ctx.translate(mx(s0.x), my(s0.y)); ctx.rotate(Math.atan2(s0.ty, s0.tx));
+      const cell = (w * sc) / 8;
+      for (let c = 0; c < 8; c++) for (let r = 0; r < 2; r++) {
+        ctx.fillStyle = (c + r) % 2 ? '#f8fafc' : '#111827';
+        ctx.fillRect(-cell, -w * sc / 2 + c * cell, cell * 2, cell);
+        void r;
       }
-      ctx.fillStyle = '#ffd94a';
-      ctx.beginPath(); ctx.arc(tx, ty - 52 * sc * 2.2, 3.4, 0, Math.PI * 2); ctx.fill();
-      // circulating cars
-      for (const c of cars) {
-        c.off = (c.off + c.speed * dt) % track.length;
-        const s = sampleAtS(track, c.off);
-        const lat = s.raceOff * 0.65 + c.lat;
-        const x = mx(s.x + s.nx * lat), y = my(s.y + s.ny * lat);
-        ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(s.ty, s.tx));
-        ctx.fillStyle = c.color;
-        ctx.beginPath(); (ctx as any).roundRect(-7, -4, 14, 8, 3); ctx.fill();
-        ctx.fillStyle = 'rgba(0,0,0,0.75)';
-        ctx.fillRect(-2, -2.6, 5, 5.2);
-        ctx.restore();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-cell, -w * sc / 2, cell * 2, cell * 8);
+      ctx.fillStyle = '#111827';
+      for (let c = 0; c < 8; c += 2) ctx.fillRect(-cell, -w * sc / 2 + c * cell, cell * 2, cell);
+      ctx.restore();
+      // one parked car just past the start line (static)
+      const sc0 = sampleAtS(track, track.length * 0.045);
+      ctx.save(); ctx.translate(mx(sc0.x), my(sc0.y)); ctx.rotate(Math.atan2(sc0.ty, sc0.tx));
+      const L = Math.max(15, 54 * sc), Wd = L * 0.42;
+      ctx.fillStyle = '#eceff4';
+      for (const [wx, wy] of [[-L * 0.32, -Wd * 0.62], [L * 0.32, -Wd * 0.62], [-L * 0.32, Wd * 0.62], [L * 0.32, Wd * 0.62]] as const) {
+        ctx.beginPath(); (ctx as any).roundRect(wx - L * 0.09, wy - Wd * 0.09, L * 0.18, Wd * 0.18, 1.5); ctx.fill();
       }
-      // snowfall
-      ctx.fillStyle = 'rgba(255,255,255,0.8)';
-      for (const f of flakes) {
-        f.y += f.v * dt; f.x += Math.sin(now / 900 + f.s * 9) * 0.0004;
-        if (f.y > 1) { f.y = -0.02; f.x = Math.random(); }
-        ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.s, 0, Math.PI * 2); ctx.fill();
-      }
+      ctx.fillStyle = '#e8503f';
+      ctx.beginPath(); (ctx as any).roundRect(-L / 2, -Wd / 2, L, Wd, 3); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.8)';
+      ctx.beginPath(); (ctx as any).roundRect(-L * 0.08, -Wd * 0.28, L * 0.22, Wd * 0.56, 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-L * 0.02, -1.2, L * 0.3, 2.4);
+      ctx.restore();
     };
-    raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
-  }, []);
+    draw();
+    window.addEventListener('resize', draw);
+    return () => window.removeEventListener('resize', draw);
+  }, [trackId]);
   return <canvas ref={ref} className="w-full h-full block" />;
 }
 
@@ -184,6 +164,7 @@ export default function KartingPage() {
   useEffect(() => { setScores(loadScores(trackId)); }, [screen, trackId]);
 
   const playerName = account?.name || nickInput.trim() || 'Игрок';
+  const recordMs = scores[0]?.timeMs ?? 0;
   const challengeLink = useMemo(() => {
     if (typeof window === 'undefined') return '';
     return `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH || ''}/?room=${roomCodeGen()}&track=${result?.trackId ?? trackId}`;
@@ -270,63 +251,59 @@ export default function KartingPage() {
       <div className="pointer-events-none absolute top-72 -right-32 w-80 h-80 rounded-full bg-sky-500/15 blur-[110px]" />
       <div className="relative max-w-md mx-auto px-4 pt-[calc(env(safe-area-inset-top)+18px)] pb-14">
         {/* header */}
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-[16px] bg-gradient-to-br from-rose-500 to-violet-600 flex items-center justify-center shadow-[0_10px_28px_rgba(255,45,85,0.35)] shrink-0">
-            <Flag size={22} strokeWidth={2.4} />
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-[28px] font-black italic uppercase leading-[0.95] tracking-tight">Зимний<br />картодром</h1>
+            <p className="text-[10px] uppercase tracking-[0.28em] text-white/40 font-bold mt-2.5">3 круга · снег · до 8 гонщиков</p>
           </div>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-[16px] font-black tracking-[0.04em] leading-none truncate">ЗИМНИЙ КАРТОДРОМ</h1>
-            <p className="text-white/45 text-[12px] mt-1 font-medium">Зимняя гонка · снег и скольжение</p>
-          </div>
-          {account ? (
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="flex items-center gap-1.5 text-[12px] font-bold text-rose-200 bg-rose-500/15 border border-rose-400/25 rounded-full pl-2.5 pr-2 py-1.5">
-                <CircleUserRound size={14} strokeWidth={2.4} />{account.name}
-              </span>
-              <button onClick={logout} aria-label="Выйти" className="w-8 h-8 rounded-full bg-white/[0.07] border border-white/10 flex items-center justify-center text-white/60 active:scale-95">
-                <LogOut size={14} strokeWidth={2.4} />
-              </button>
+          <div className="text-right shrink-0 pt-0.5">
+            <div className="text-[21px] font-black italic uppercase leading-none text-violet-300">Лёд</div>
+            <div className="flex gap-1 justify-end mt-2">
+              {[1, 2, 3, 4, 5].map(i => <span key={i} className={`h-[5px] w-[16px] -skew-x-[24deg] rounded-[2px] ${i <= 3 ? 'bg-violet-300' : 'bg-white/20'}`} />)}
             </div>
-          ) : (
-            <span className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 bg-emerald-400/10 border border-emerald-400/20 rounded-full px-2.5 py-1.5 shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />ONLINE
+          </div>
+        </div>
+        {account && (
+          <div className="flex items-center justify-end gap-1.5 mt-3">
+            <span className="flex items-center gap-1.5 text-[12px] font-bold text-rose-200 bg-rose-500/15 border border-rose-400/25 rounded-full pl-2.5 pr-2 py-1.5">
+              <CircleUserRound size={14} strokeWidth={2.4} />{account.name}
             </span>
-          )}
+            <button onClick={logout} aria-label="Выйти" className="w-8 h-8 rounded-full bg-white/[0.07] border border-white/10 flex items-center justify-center text-white/60 active:scale-95">
+              <LogOut size={14} strokeWidth={2.4} />
+            </button>
+          </div>
+        )}
+
+        {/* static track scheme */}
+        <div className="relative mt-5 rounded-[28px] overflow-hidden border border-white/10 bg-[#0b1120] h-[238px] shadow-[inset_0_0_70px_rgba(0,0,0,0.55)]">
+          <LivePreview key={trackId} trackId={trackId} />
+          <div className="absolute bottom-3 left-4 text-[10px] font-black uppercase tracking-[0.24em] text-white/45">Схема трассы</div>
+          <div className="absolute bottom-3 right-4 text-[10px] font-bold uppercase tracking-[0.18em] text-white/45">Снег · день</div>
         </div>
 
-        {/* live track preview */}
-        <div className={`relative mt-5 rounded-[24px] overflow-hidden ${GLASS} h-[228px]`}>
-          <LivePreview key={trackId} trackId={trackId} />
-          <div className="absolute top-3 left-3 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.16em] text-white/85 bg-black/45 border border-white/15 backdrop-blur-md rounded-full px-3 py-1.5">
-            <Snowflake size={12} strokeWidth={2.6} className="text-sky-300" />{TRACKS[trackId].name} · снег · день
+        <div className="flex items-end justify-between mt-5 px-1">
+          <div>
+            <div className="text-[10px] font-black uppercase tracking-[0.28em] text-white/40">Рекорд трассы</div>
+            <div className="text-[42px] font-black italic tabular-nums leading-none mt-1.5">{fmtTime(recordMs)}</div>
           </div>
-          <div className="absolute bottom-3 right-3 text-[10px] font-bold text-white/70 bg-black/45 border border-white/15 backdrop-blur-md rounded-full px-3 py-1.5">
-            {TRACKS[trackId].laps} круга · до 8 гонщиков
-          </div>
+          <div className="text-right text-[11px] font-bold uppercase tracking-[0.18em] text-white/35 leading-relaxed pb-1">3 круга<br />{playerName}</div>
         </div>
 
         {/* quick hints */}
-        <div className="flex items-center gap-2 mt-3 text-[11px] font-semibold text-white/55">
-          <span className="flex items-center gap-1 bg-white/[0.06] border border-white/10 rounded-full px-2.5 py-1.5"><ChevronLeft size={13} strokeWidth={2.8} />слева — налево</span>
-          <span className="flex items-center gap-1 bg-white/[0.06] border border-white/10 rounded-full px-2.5 py-1.5"><ChevronRight size={13} strokeWidth={2.8} />справа — направо</span>
-          <span className="flex items-center gap-1 bg-white/[0.06] border border-white/10 rounded-full px-2.5 py-1.5"><TriangleAlert size={12} strokeWidth={2.6} className="text-amber-300" />вне трассы &gt; 4 с — сход</span>
-        </div>
+        <p className="mt-3.5 text-center text-[11px] font-semibold text-white/35">слева — налево · справа — направо · вне трассы &gt; 4 с — сход</p>
 
         {/* START — always one tap away */}
         <button
           onClick={() => start(roomCodeGen(), 'online')}
-          className="mt-4 w-full h-[68px] rounded-[22px] bg-gradient-to-r from-rose-500 to-violet-600 font-black shadow-[0_16px_40px_rgba(255,45,85,0.35)] active:scale-[0.98] transition flex items-center gap-3.5 px-5 text-left"
+          className="mt-4 w-full h-16 rounded-[20px] bg-[#e8503f] font-black italic uppercase shadow-[0_14px_36px_rgba(232,80,63,0.35)] active:scale-[0.98] transition flex flex-col items-center justify-center leading-tight"
         >
-          <span className="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center shrink-0"><Play size={22} strokeWidth={2.6} fill="white" /></span>
-          <span className="flex-1">
-            <span className="block text-[17px] leading-tight tracking-wide">ГОНКА ОНЛАЙН</span>
-            <span className="block text-[12px] font-semibold text-white/75">С друзьями по коду · до 8 гонщиков · {playerName}</span>
-          </span>
+          <span className="text-[19px] tracking-wide">Гонка онлайн</span>
+          <span className="text-[11px] font-semibold normal-case not-italic tracking-normal text-white/70">с друзьями по коду · до 8 гонщиков</span>
         </button>
 
         <div className="grid grid-cols-2 gap-2 mt-2.5">
           <button onClick={() => start(null, 'timetrial')} className={`h-11 rounded-2xl ${GLASS} font-bold text-[13px] active:scale-[0.98] flex items-center justify-center gap-2`}>
-            <Timer size={16} strokeWidth={2.3} className="text-rose-400" />На время
+            <Timer size={16} strokeWidth={2.3} className="text-rose-400" /><span className="italic uppercase tracking-wide">На время</span>
           </button>
           <div className={`flex gap-1.5 p-1.5 rounded-2xl ${GLASS}`}>
             <input
@@ -343,7 +320,7 @@ export default function KartingPage() {
         {/* account: nickname + PIN, cached on device */}
         {!account && (
           <div className={`${GLASS} rounded-[22px] p-4 mt-4`}>
-            <div className="flex items-center gap-2 font-black text-[14px]">
+            <div className="flex items-center gap-2 font-black italic uppercase tracking-wide text-[14px]">
               <KeyRound size={16} strokeWidth={2.4} className="text-rose-400" />Никнейм и PIN-код
             </div>
             <p className="text-[12px] text-white/45 font-medium mt-1 leading-snug">Придумай короткий PIN вместо пароля — при следующем запуске ты уже будешь авторизован на этом устройстве.</p>
@@ -369,7 +346,7 @@ export default function KartingPage() {
         {/* rating */}
         <div className="flex items-center gap-2 mt-7 mb-2.5">
           <Trophy size={18} strokeWidth={2.3} className="text-amber-300" />
-          <h2 className="font-black text-[16px]">Рейтинг времени</h2>
+          <h2 className="font-black italic uppercase tracking-wide text-[15px]">Рейтинг времени</h2>
         </div>
         <div className={`${GLASS} rounded-[22px] overflow-hidden`}>
           {scores.map((s, i) => (
