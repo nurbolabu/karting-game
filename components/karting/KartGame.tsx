@@ -796,7 +796,7 @@ export default function KartGame({ trackId, mode, playerName, racerCount, roomCo
       <div className="absolute top-0 inset-x-0 z-30 flex items-start justify-between px-3 pt-[calc(env(safe-area-inset-top)+10px)] pointer-events-none">
         <div className="flex gap-2">
           <div className="bg-black/45 border border-white/10 backdrop-blur-md rounded-2xl px-3 py-2 text-white flex items-center gap-2.5">
-            <Trophy size={17} strokeWidth={2.4} className="text-amber-300 shrink-0" />
+            <Trophy size={17} strokeWidth={2.4} className="text-red-400 shrink-0" />
             <div>
               <div className="text-[9px] uppercase tracking-[0.14em] text-white/50 font-bold">{mode === 'timetrial' ? 'На время' : 'Позиция'}</div>
               <div className="text-lg font-black leading-none tabular-nums">{mode === 'timetrial' ? 'Соло' : <>{hud.pos}<span className="text-white/45 text-[13px]">/{hud.racers}</span></>}</div>
@@ -812,7 +812,7 @@ export default function KartGame({ trackId, mode, playerName, racerCount, roomCo
         </div>
         <div className="flex flex-col items-end gap-2 pointer-events-auto">
           <div className="bg-black/45 border border-white/10 backdrop-blur-md rounded-2xl px-3 py-2 text-white flex items-center gap-2.5">
-            <Timer size={17} strokeWidth={2.4} className="text-sky-300 shrink-0" />
+            <Timer size={17} strokeWidth={2.4} className="text-red-300 shrink-0" />
             <div>
               <div className="text-[9px] uppercase tracking-[0.14em] text-white/50 font-bold">Время</div>
               <div className="text-lg font-black leading-none tabular-nums">{fmt(hud.time)}</div>
@@ -848,9 +848,6 @@ export default function KartGame({ trackId, mode, playerName, racerCount, roomCo
       {hud.wrong && phase === 'racing' && (
         <div className="absolute top-[30%] left-1/2 -translate-x-1/2 z-30 bg-red-600 text-white font-black px-4 py-1.5 rounded-full text-sm animate-bounce pointer-events-none flex items-center gap-1.5"><Undo2 size={16} strokeWidth={2.8} />НЕ ТУДА — РАЗВЕРНИСЬ</div>
       )}
-      {playerRef.current?.drifting && phase === 'racing' && (
-        <div className="absolute top-[38%] left-1/2 -translate-x-1/2 z-30 text-white font-black tracking-widest text-sm drop-shadow pointer-events-none">ДРИФТ!</div>
-      )}
 
       {/* countdown */}
       {phase === 'countdown' && (
@@ -878,7 +875,7 @@ export default function KartGame({ trackId, mode, playerName, racerCount, roomCo
               ))}
               <div className="text-xs text-white/40 px-1 pt-1">Боты доберут сетку до {racerCount} гонщиков на старте.</div>
             </div>
-            <button onClick={startRace} className="mt-5 w-full h-14 rounded-2xl bg-gradient-to-r from-rose-500 to-violet-600 font-black text-lg active:scale-[0.98] transition flex items-center justify-center gap-2.5"><Play size={20} strokeWidth={2.6} fill="white" />Все на старт</button>
+            <button onClick={startRace} className="mt-5 w-full h-14 rounded-2xl bg-gradient-to-r from-[#ff5a3c] to-[#d92c1e] font-black text-lg active:scale-[0.98] transition flex items-center justify-center gap-2.5"><Play size={20} strokeWidth={2.6} fill="white" />Все на старт</button>
             <button
               onClick={() => {
                 const link = `${location.origin}${process.env.NEXT_PUBLIC_BASE_PATH || ''}/?room=${roomCode}&track=${trackId}`;

@@ -102,7 +102,7 @@ async function makeShareCard(r: RaceResult, link: string): Promise<File | null> 
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1080;
     const x = c.getContext('2d'); if (!x) return null;
     const g = x.createLinearGradient(0, 0, 1080, 1080);
-    g.addColorStop(0, '#ff2d55'); g.addColorStop(0.55, '#8e2de2'); g.addColorStop(1, '#1c1c2e');
+    g.addColorStop(0, '#ff5a3c'); g.addColorStop(0.55, '#d92c1e'); g.addColorStop(1, '#160b12');
     x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
     for (let i = 0; i < 27; i++) for (let j = 0; j < 2; j++) {
       x.fillStyle = (i + j) % 2 ? '#111' : '#fff';
@@ -248,7 +248,7 @@ export default function KartingPage() {
   return (
     <main className="fixed inset-0 z-[100] overflow-y-auto bg-[#0a0f1c] text-white">
       <div className="pointer-events-none absolute -top-32 -left-24 w-80 h-80 rounded-full bg-rose-600/20 blur-[100px]" />
-      <div className="pointer-events-none absolute top-72 -right-32 w-80 h-80 rounded-full bg-sky-500/15 blur-[110px]" />
+      <div className="pointer-events-none absolute top-72 -right-32 w-80 h-80 rounded-full bg-red-700/10 blur-[110px]" />
       <div className="relative max-w-md mx-auto px-4 pt-[calc(env(safe-area-inset-top)+18px)] pb-14">
         {/* header */}
         <div className="flex items-start justify-between gap-3">
@@ -257,9 +257,9 @@ export default function KartingPage() {
             <p className="text-[10px] uppercase tracking-[0.28em] text-white/40 font-bold mt-2.5">3 круга · снег · до 8 гонщиков</p>
           </div>
           <div className="text-right shrink-0 pt-0.5">
-            <div className="text-[21px] font-black italic uppercase leading-none text-violet-300">Лёд</div>
+            <div className="text-[21px] font-black italic uppercase leading-none text-red-400">Лёд</div>
             <div className="flex gap-1 justify-end mt-2">
-              {[1, 2, 3, 4, 5].map(i => <span key={i} className={`h-[5px] w-[16px] -skew-x-[24deg] rounded-[2px] ${i <= 3 ? 'bg-violet-300' : 'bg-white/20'}`} />)}
+              {[1, 2, 3, 4, 5].map(i => <span key={i} className={`h-[5px] w-[16px] -skew-x-[24deg] rounded-[2px] ${i <= 3 ? 'bg-red-400' : 'bg-white/20'}`} />)}
             </div>
           </div>
         </div>
@@ -345,14 +345,14 @@ export default function KartingPage() {
 
         {/* rating */}
         <div className="flex items-center gap-2 mt-7 mb-2.5">
-          <Trophy size={18} strokeWidth={2.3} className="text-amber-300" />
+          <Trophy size={18} strokeWidth={2.3} className="text-red-400" />
           <h2 className="font-black italic uppercase tracking-wide text-[15px]">Рейтинг времени</h2>
         </div>
         <div className={`${GLASS} rounded-[22px] overflow-hidden`}>
           {scores.map((s, i) => (
             <div key={i} className={`flex items-center gap-3 px-4 py-3 ${i > 0 ? 'border-t border-white/[0.06]' : ''} ${s.mine && (!account || s.name === account.name) ? 'bg-rose-500/10' : ''}`}>
               <span className="w-7 flex justify-center shrink-0">
-                {i === 0 ? <Crown size={17} strokeWidth={2.3} className="text-amber-300" />
+                {i === 0 ? <Crown size={17} strokeWidth={2.3} className="text-red-400" />
                   : i === 1 ? <Medal size={16} strokeWidth={2.3} className="text-slate-300" />
                   : i === 2 ? <Medal size={16} strokeWidth={2.3} className="text-amber-600" />
                   : <span className="font-black text-white/50 text-sm">{i + 1}</span>}
@@ -373,7 +373,7 @@ export default function KartingPage() {
         <div className="fixed inset-0 z-[110] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-4 overflow-y-auto">
           <div className="w-full max-w-md bg-[#121319]/95 border border-white/10 rounded-[28px] p-6 shadow-2xl my-auto backdrop-blur-xl">
             <div className="flex flex-col items-center text-center">
-              <div className={`w-[72px] h-[72px] rounded-[22px] flex items-center justify-center shadow-xl ${result.dnf ? 'bg-red-600/20 border border-red-500/40 text-red-400' : 'bg-gradient-to-br from-amber-400 to-rose-600 text-white'}`}>
+              <div className={`w-[72px] h-[72px] rounded-[22px] flex items-center justify-center shadow-xl ${result.dnf ? 'bg-red-600/20 border border-red-500/40 text-red-400' : 'bg-gradient-to-br from-[#ff5a3c] to-[#d92c1e] text-white'}`}>
                 {result.dnf ? <Flag size={34} strokeWidth={2.2} /> : result.place === 1 ? <Trophy size={34} strokeWidth={2.2} /> : <Flag size={34} strokeWidth={2.2} />}
               </div>
               <div className="text-[42px] font-black tabular-nums leading-none mt-4 tracking-tight">{result.dnf ? 'СХОД' : fmtTime(result.timeMs)}</div>
@@ -398,7 +398,7 @@ export default function KartingPage() {
             </div>
 
             {!result.dnf && <>
-              <button onClick={shareThreads} className="mt-5 w-full h-14 rounded-2xl bg-gradient-to-r from-rose-500 to-violet-600 font-black text-[15px] active:scale-[0.98] transition flex items-center justify-center gap-2.5 shadow-[0_12px_32px_rgba(255,45,85,0.3)]">
+              <button onClick={shareThreads} className="mt-5 w-full h-14 rounded-2xl bg-gradient-to-r from-[#ff5a3c] to-[#d92c1e] font-black text-[15px] active:scale-[0.98] transition flex items-center justify-center gap-2.5 shadow-[0_12px_32px_rgba(255,45,85,0.3)]">
                 <AtSign size={20} strokeWidth={2.5} />Поделиться в Threads
               </button>
               <div className="grid grid-cols-2 gap-2 mt-2">
@@ -406,7 +406,7 @@ export default function KartingPage() {
                   <Share2 size={16} strokeWidth={2.3} />Поделиться
                 </button>
                 <button onClick={copyLink} className={`h-11 rounded-xl ${GLASS} font-bold text-sm active:scale-[0.98] flex items-center justify-center gap-2`}>
-                  {copied ? <><Check size={16} strokeWidth={2.8} className="text-emerald-300" />Скопировано</> : <><Link2 size={16} strokeWidth={2.3} />Копировать вызов</>}
+                  {copied ? <><Check size={16} strokeWidth={2.8} className="text-red-300" />Скопировано</> : <><Link2 size={16} strokeWidth={2.3} />Копировать вызов</>}
                 </button>
               </div>
               <p className="text-[11px] text-white/35 text-center mt-2 font-medium">Друг перейдёт по ссылке и сразу выйдет на старт против твоего времени</p>
@@ -419,7 +419,7 @@ export default function KartingPage() {
               ) : (
                 <div className="mt-4 bg-white/[0.05] border border-white/10 rounded-2xl p-3.5 max-h-44 overflow-y-auto">
                   <div className="flex items-center gap-1.5 text-[10px] font-black text-white/40 uppercase tracking-[0.16em] mb-1.5">
-                    <Trophy size={12} strokeWidth={2.6} className="text-amber-300" />Рейтинг времени
+                    <Trophy size={12} strokeWidth={2.6} className="text-red-400" />Рейтинг времени
                   </div>
                   {scores.map((s, i) => (
                     <div key={i} className={`flex justify-between text-sm py-1 ${s.mine ? 'text-rose-300 font-bold' : 'text-white/65'}`}>
@@ -431,7 +431,7 @@ export default function KartingPage() {
             </>}
 
             <div className="grid grid-cols-2 gap-2 mt-4">
-              <button onClick={() => start(room, result.mode ?? raceMode)} className="h-12 rounded-2xl bg-gradient-to-r from-rose-500 to-violet-600 font-black active:scale-[0.98] flex items-center justify-center gap-2">
+              <button onClick={() => start(room, result.mode ?? raceMode)} className="h-12 rounded-2xl bg-gradient-to-r from-[#ff5a3c] to-[#d92c1e] font-black active:scale-[0.98] flex items-center justify-center gap-2">
                 <RotateCcw size={17} strokeWidth={2.6} />Ещё раз
               </button>
               <button onClick={() => { setScreen('menu'); setRoom(null); }} className={`h-12 rounded-2xl ${GLASS} font-bold active:scale-[0.98] flex items-center justify-center gap-2`}>
