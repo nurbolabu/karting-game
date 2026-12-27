@@ -14,6 +14,7 @@ import { buildTrackScene, createKartMesh, type KartMesh } from '@/lib/karting/sc
 
 export interface RaceResult {
   dnf?: boolean;
+  mode?: 'online' | 'timetrial';
   timeMs: number;
   place: number;
   totalRacers: number;
@@ -38,6 +39,7 @@ interface Kart {
 
 interface Props {
   trackId: TrackId;
+  mode: 'online' | 'timetrial';
   playerName: string;
   racerCount: number;
   roomCode: string | null;
@@ -55,7 +57,7 @@ const fmt = (ms: number) => {
   return `${m}:${String(s).padStart(2, '0')}.${t}`;
 };
 
-export default function KartGame({ trackId, playerName, racerCount, roomCode, onFinish, onExit }: Props) {
+export default function KartGame({ trackId, mode, playerName, racerCount, roomCode, onFinish, onExit }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const minimapRef = useRef<HTMLCanvasElement>(null);
   const threeRef = useRef<{ renderer: THREE.WebGLRenderer; camera: THREE.OrthographicCamera; scene: THREE.Scene | null; builtFor: string } | null>(null);
@@ -130,7 +132,7 @@ export default function KartGame({ trackId, playerName, racerCount, roomCode, on
 
   // ---------- build track & grid ----------
   const buildGrid = useCallback((track: BuiltTrack, extraHumans: Map<string, { name: string; color: string }>) => {
-    const total = Math.max(2, Math.min(8, racerCount));
+    const total = mode === 'timetrial' ? 1 : Math.max(2, Math.min(8, racerCount));
     const gridPos = (i: number) => {
       const row = Math.floor(i / 2), col = i % 2;
       const s = -40 - row * 78;
@@ -155,13 +157,13 @@ export default function KartGame({ trackId, playerName, racerCount, roomCode, on
         tx: g.x, ty: g.y, tAngle: g.angle, topKmh: 0, ...partial,
       };
     };
-    // player on front row, slot 1
-    karts.push(mk({ id: myId.current, name: playerName || 'Вы', color: '#ff2d55', kind: 'player' }, 1));
+    // player on pole (slot 0, front-left) — with the white marker arrow
+    karts.push(mk({ id: myId.current, name: playerName || 'Вы', color: '#ff2d55', kind: 'player' }, 0));
     const humansArr = [...extraHumans.entries()].filter(([id]) => id !== myId.current);
     let slot = 0;
     let aiN = 0;
     const namePool = [...RACER_NAMES].sort(() => Math.random() - 0.5);
-    const order = [0, 2, 3, 4, 5, 6, 7, 8, 9];
+    const order = [1, 2, 3, 4, 5, 6, 7];
     for (const idx of order) {
       if (karts.length >= total && humansArr.length === 0) break;
       const human = humansArr.shift();
@@ -188,7 +190,7 @@ export default function KartGame({ trackId, playerName, racerCount, roomCode, on
       camRef.current = { x: playerRef.current.x, y: playerRef.current.y, init: false };
       prevTotalRef.current = playerRef.current.total;
     }
-  }, [playerName, racerCount]);
+  }, [playerName, racerCount, mode]);
 
   useEffect(() => {
     const def = TRACKS[trackId];
@@ -502,6 +504,7 @@ export default function KartGame({ trackId, playerName, racerCount, roomCode, on
       for (const w of mesh.wheels) w.rotation.z -= spin;
       for (const ax of mesh.frontAxles) ax.rotation.y = -k.steer * 0.45;
       for (const bm of mesh.brakeMats) bm.emissiveIntensity = k.braking ? 3.4 : 0.25;
+      if (mesh.marker) mesh.marker.position.y = 4 + Math.sin(performance.now() / 280) * 4;
     }
 
     renderer.render(scene, camera);
@@ -535,6 +538,10 @@ export default function KartGame({ trackId, playerName, racerCount, roomCode, on
     for (const k of karts) {
       ctx.fillStyle = k.kind === 'player' ? '#ff2d55' : k.color;
       ctx.beginPath(); ctx.arc(mx(k.x), my(k.y), k.kind === 'player' ? 4.2 : 3, 0, Math.PI * 2); ctx.fill();
+      if (k.kind === 'player') {
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(mx(k.x), my(k.y), 6.2, 0, Math.PI * 2); ctx.stroke();
+      }
     }
   };
 
@@ -709,7 +716,7 @@ export default function KartGame({ trackId, playerName, racerCount, roomCode, on
           topSpeedRef.current = player.topKmh;
           setTimeout(() => onFinishRef.current({
             dnf: dnfRef.current,
-            timeMs: player.finishTime, place, totalRacers: kartsRef.current.length,
+            timeMs: player.finishTime, place, totalRacers: kartsRef.current.length, mode,
             topSpeedKmh: Math.round(player.topKmh), trackId, name: playerName || 'Игрок',
           }), 900);
         }
@@ -791,8 +798,8 @@ export default function KartGame({ trackId, playerName, racerCount, roomCode, on
           <div className="bg-black/45 border border-white/10 backdrop-blur-md rounded-2xl px-3 py-2 text-white flex items-center gap-2.5">
             <Trophy size={17} strokeWidth={2.4} className="text-amber-300 shrink-0" />
             <div>
-              <div className="text-[9px] uppercase tracking-[0.14em] text-white/50 font-bold">Позиция</div>
-              <div className="text-lg font-black leading-none tabular-nums">{hud.pos}<span className="text-white/45 text-[13px]">/{hud.racers}</span></div>
+              <div className="text-[9px] uppercase tracking-[0.14em] text-white/50 font-bold">{mode === 'timetrial' ? 'На время' : 'Позиция'}</div>
+              <div className="text-lg font-black leading-none tabular-nums">{mode === 'timetrial' ? 'Соло' : <>{hud.pos}<span className="text-white/45 text-[13px]">/{hud.racers}</span></>}</div>
             </div>
           </div>
           <div className="bg-black/45 border border-white/10 backdrop-blur-md rounded-2xl px-3 py-2 text-white flex items-center gap-2.5">
@@ -852,6 +859,7 @@ export default function KartGame({ trackId, playerName, racerCount, roomCode, on
             {count === 0 ? 'GO!' : count}
           </div>
           <div className="text-white/80 font-bold mt-2 bg-black/40 rounded-full px-4 py-1">Держи левую / правую половину экрана — руль</div>
+          <div className="text-white font-black mt-2 bg-rose-600/85 rounded-full px-4 py-1.5 text-sm">Твоя машина — под белой стрелкой</div>
         </div>
       )}
 

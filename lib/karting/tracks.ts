@@ -1,7 +1,7 @@
 // Track geometry: Catmull-Rom spline through control points, pre-sampled
 // into a centerline with normals, cumulative lengths and corner speeds.
 
-export type TrackId = 'snow';
+export type TrackId = 'snow' | 'serpentine' | 'ring';
 
 export type Ambience = 'day' | 'night' | 'snow' | 'desert' | 'rain';
 
@@ -49,6 +49,49 @@ export const TRACKS: Record<TrackId, TrackDef> = {
       line: '#dbeafe', curbA: '#38bdf8', curbB: '#ffffff', deco: '#2e5d43',
     },
   },
+  serpentine: {
+    id: 'serpentine',
+    name: 'Серпантин',
+    tagline: 'Шпилька и эски — точное руление',
+    laps: 3,
+    width: 196,
+    grip: 0.55, topSpeed: 465, ambience: 'snow',
+    closed: true,
+    // Technical layout: start straight along the top edge with a kink, fast
+    // right sweeper down, bottom straight, then an S-esses climb on the west
+    // side back to the start. Narrower road — pilotage over top speed.
+    points: [
+      [1050, 700], [1500, 700], [1750, 760], [2050, 720],
+      [2300, 880], [2280, 1120], [2050, 1320], [1750, 1420],
+      [1350, 1420], [1120, 1420], [900, 1280], [760, 1100],
+      [880, 920], [840, 780],
+    ],
+    theme: {
+      bg: '#aebfd6', bgAlt: '#9db2ca', road: '#59616e', roadEdge: '#ffffff',
+      line: '#dbeafe', curbA: '#38bdf8', curbB: '#ffffff', deco: '#2e5d43',
+    },
+  },
+  ring: {
+    id: 'ring',
+    name: 'Скоростное кольцо',
+    tagline: 'Длинные дуги и скоростная шикана',
+    laps: 2,
+    width: 208,
+    grip: 0.44, topSpeed: 465, ambience: 'snow',
+    closed: true,
+    // Flowing fast ring: long bottom straight, big right-hand sweeper up,
+    // top straight leftwards, a chicane kink before the west hairpin,
+    // then a fast downhill back onto the start straight. Wide and slippery.
+    points: [
+      [1050, 1500], [1600, 1500], [2050, 1440], [2380, 1200], [2480, 880],
+      [2320, 580], [1950, 450], [1650, 430], [1450, 500], [1530, 610],
+      [1320, 750], [950, 860], [700, 980], [580, 1160], [700, 1330], [900, 1460],
+    ],
+    theme: {
+      bg: '#aebfd6', bgAlt: '#9db2ca', road: '#59616e', roadEdge: '#ffffff',
+      line: '#dbeafe', curbA: '#38bdf8', curbB: '#ffffff', deco: '#2e5d43',
+    },
+  },
 };
 
 export interface Sample {
@@ -86,7 +129,30 @@ function seeded(seed: number) {
 }
 
 export function buildTrack(def: TrackDef): BuiltTrack {
-  const pts = def.points;
+  // Chaikin corner-cutting (2 rounds) on the control polygon first: this
+  // pre-rounds sharp reversals so the Catmull-Rom spline below cannot form
+  // overshoot loops (which no amount of smoothing can undo).
+  let cpts: [number, number][] = def.points.map(pt => [pt[0], pt[1]] as [number, number]);
+  for (let iter = 0; iter < 2; iter++) {
+    const out: [number, number][] = [];
+    if (def.closed) {
+      for (let i = 0; i < cpts.length; i++) {
+        const a = cpts[i], b = cpts[(i + 1) % cpts.length];
+        out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+        out.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+      }
+    } else {
+      out.push(cpts[0]);
+      for (let i = 0; i < cpts.length - 1; i++) {
+        const a = cpts[i], b = cpts[i + 1];
+        out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+        out.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+      }
+      out.push(cpts[cpts.length - 1]);
+    }
+    cpts = out;
+  }
+  const pts = cpts;
   const raw: [number, number][] = [];
   const segs = def.closed ? pts.length : pts.length - 1;
   const per = 90;

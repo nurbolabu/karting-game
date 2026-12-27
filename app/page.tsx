@@ -6,7 +6,7 @@ import {
   ChevronRight, TriangleAlert, Snowflake, CircleUserRound,
 } from 'lucide-react';
 import KartGame, { type RaceResult } from '@/components/karting/KartGame';
-import { TRACKS, buildTrack, sampleAtS } from '@/lib/karting/tracks';
+import { TRACKS, buildTrack, sampleAtS, type TrackId } from '@/lib/karting/tracks';
 import { loadScores, saveScore, fmtTime, type Score } from '@/lib/karting/storage';
 
 const RACERS = 8;
@@ -29,12 +29,12 @@ function loadAccount(): Account | null {
 
 // Live animated preview: the snow night track with cars circulating,
 // snowfall and the big tree in the infield — the menu is alive before the start.
-function LivePreview() {
+function LivePreview({ trackId }: { trackId: TrackId }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = ref.current; if (!cv) return;
     const ctx = cv.getContext('2d'); if (!ctx) return;
-    const track = buildTrack(TRACKS.snow);
+    const track = buildTrack(TRACKS[trackId]);
     const { minX, minY, maxX, maxY } = track.bbox;
     const pad = 130;
     const cars = Array.from({ length: 6 }, (_, i) => ({
@@ -67,8 +67,8 @@ function LivePreview() {
         ctx.closePath();
       };
       ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(56,189,248,0.9)'; ctx.lineWidth = (TRACKS.snow.width + 22) * sc; path(); ctx.stroke();
-      ctx.strokeStyle = '#59616e'; ctx.lineWidth = TRACKS.snow.width * sc; path(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(56,189,248,0.9)'; ctx.lineWidth = (TRACKS[trackId].width + 22) * sc; path(); ctx.stroke();
+      ctx.strokeStyle = '#59616e'; ctx.lineWidth = TRACKS[trackId].width * sc; path(); ctx.stroke();
       ctx.strokeStyle = 'rgba(219,234,254,0.85)'; ctx.lineWidth = 1.6;
       ctx.setLineDash([9, 12]); path(); ctx.stroke(); ctx.setLineDash([]);
       // garland bulbs along both edges
@@ -76,7 +76,7 @@ function LivePreview() {
       track.samples.forEach((s, i) => {
         if (i % 12 !== 0) return;
         for (const side of [-1, 1]) {
-          const lat = side * (TRACKS.snow.width / 2 + 16);
+          const lat = side * (TRACKS[trackId].width / 2 + 16);
           ctx.fillStyle = cols[(i / 12 + (side > 0 ? 2 : 0)) % 5];
           ctx.beginPath(); ctx.arc(mx(s.x + s.nx * lat), my(s.y + s.ny * lat), 2.1, 0, Math.PI * 2); ctx.fill();
         }
@@ -138,7 +138,7 @@ async function makeShareCard(r: RaceResult, link: string): Promise<File | null> 
     x.font = '900 190px system-ui, sans-serif';
     x.fillText(fmtTime(r.timeMs), 540, 540);
     x.font = '900 72px system-ui, sans-serif';
-    x.fillText(r.place === 1 ? '1 МЕСТО!' : `${r.place} МЕСТО ИЗ ${r.totalRacers}`, 540, 650);
+    x.fillText(r.totalRacers > 1 ? (r.place === 1 ? '1 МЕСТО!' : `${r.place} МЕСТО ИЗ ${r.totalRacers}`) : 'ЗАЕЗД НА ВРЕМЯ', 540, 650);
     x.font = '600 42px system-ui, sans-serif'; x.globalAlpha = 0.9;
     x.fillText(`${r.name} · макс. ${r.topSpeedKmh} км/ч`, 540, 730);
     x.globalAlpha = 1;
@@ -153,6 +153,13 @@ async function makeShareCard(r: RaceResult, link: string): Promise<File | null> 
 
 export default function KartingPage() {
   const [screen, setScreen] = useState<'menu' | 'race' | 'finish'>('menu');
+  const [trackId, setTrackId] = useState<TrackId>(() => {
+    try {
+      const v = localStorage.getItem('karting_track_v1');
+      return v === 'serpentine' || v === 'ring' ? v : 'snow';
+    } catch { return 'snow'; }
+  });
+  const [raceMode, setRaceMode] = useState<'online' | 'timetrial'>('timetrial');
   const [room, setRoom] = useState<string | null>(null);
   const [joinCode, setJoinCode] = useState('');
   const [raceKey, setRaceKey] = useState(0);
@@ -174,21 +181,25 @@ export default function KartingPage() {
       const params = new URLSearchParams(location.search);
       const tn = params.get('name');
       if (tn && !saved) setNickInput(tn.slice(0, 16));
+      const tr = params.get('track');
+      if (tr === 'snow' || tr === 'serpentine' || tr === 'ring') setTrackId(tr);
       const r = params.get('room');
-      if (r) { setRoom(r.toUpperCase()); setScreen('race'); }
+      if (r) { setRoom(r.toUpperCase()); setRaceMode('online'); setScreen('race'); }
     } catch { /* noop */ }
   }, []);
 
-  useEffect(() => { setScores(loadScores('snow')); }, [screen]);
+  useEffect(() => { setScores(loadScores(trackId)); }, [screen, trackId]);
+  useEffect(() => { try { localStorage.setItem('karting_track_v1', trackId); } catch { /* noop */ } }, [trackId]);
 
   const playerName = account?.name || nickInput.trim() || 'Игрок';
   const challengeLink = useMemo(() => {
     if (typeof window === 'undefined') return '';
-    return `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH || ''}/?room=${roomCodeGen()}`;
-  }, [screen, result]);
+    return `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH || ''}/?room=${roomCodeGen()}&track=${result?.trackId ?? trackId}`;
+  }, [screen, result, trackId]);
 
-  const start = (roomCode: string | null) => {
+  const start = (roomCode: string | null, mode: 'online' | 'timetrial' = 'online') => {
     setRoom(roomCode);
+    setRaceMode(mode);
     setResult(null); setSaved(false);
     setScreen('race');
     setRaceKey(k => k + 1);
@@ -218,7 +229,9 @@ export default function KartingPage() {
   const handleFinish = (r: RaceResult) => { setResult(r); setScreen('finish'); };
 
   const shareText = result
-    ? `Мой результат в зимнем картинге: ${fmtTime(result.timeMs)} — ${result.place} место из ${result.totalRacers} (макс. ${result.topSpeedKmh} км/ч). Побей его — гонка в 1 клик, без регистрации:`
+    ? result.totalRacers > 1
+      ? `Мой результат в зимнем картинге: ${fmtTime(result.timeMs)} — ${result.place} место из ${result.totalRacers} (макс. ${result.topSpeedKmh} км/ч). Побей его — гонка в 1 клик, без регистрации:`
+      : `Мой результат на время (${TRACKS[result.trackId].name}): ${fmtTime(result.timeMs)} (макс. ${result.topSpeedKmh} км/ч). Побей его — гонка в 1 клик, без регистрации:`
     : '';
 
   const shareThreads = async () => {
@@ -251,8 +264,8 @@ export default function KartingPage() {
   if (screen === 'race' && result === null) {
     return (
       <KartGame
-        key={`${raceKey}-${room}`}
-        trackId="snow" playerName={playerName} racerCount={RACERS} roomCode={room}
+        key={`${raceKey}-${room}-${trackId}-${raceMode}`}
+        trackId={trackId} mode={raceMode} playerName={playerName} racerCount={raceMode === 'timetrial' ? 1 : RACERS} roomCode={raceMode === 'timetrial' ? null : room}
         onFinish={handleFinish}
         onExit={() => { setScreen('menu'); setRoom(null); }}
       />
@@ -291,13 +304,27 @@ export default function KartingPage() {
 
         {/* live track preview */}
         <div className={`relative mt-5 rounded-[24px] overflow-hidden ${GLASS} h-[228px]`}>
-          <LivePreview />
+          <LivePreview key={trackId} trackId={trackId} />
           <div className="absolute top-3 left-3 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.16em] text-white/85 bg-black/45 border border-white/15 backdrop-blur-md rounded-full px-3 py-1.5">
-            <Snowflake size={12} strokeWidth={2.6} className="text-sky-300" />Трасса · снег · день
+            <Snowflake size={12} strokeWidth={2.6} className="text-sky-300" />{TRACKS[trackId].name} · снег · день
           </div>
           <div className="absolute bottom-3 right-3 text-[10px] font-bold text-white/70 bg-black/45 border border-white/15 backdrop-blur-md rounded-full px-3 py-1.5">
-            3 круга · до 8 гонщиков
+            {TRACKS[trackId].laps} круга · до 8 гонщиков
           </div>
+        </div>
+
+        {/* track picker */}
+        <div className="grid grid-cols-3 gap-2 mt-3">
+          {(Object.values(TRACKS) as typeof TRACKS.snow[]).map(tr => (
+            <button
+              key={tr.id}
+              onClick={() => setTrackId(tr.id)}
+              className={`rounded-2xl px-2.5 py-2 text-left border transition active:scale-[0.97] ${trackId === tr.id ? 'bg-rose-500/20 border-rose-400/60 text-white' : `${GLASS} text-white/70`}`}
+            >
+              <div className="font-black text-[12px] leading-tight">{tr.name}</div>
+              <div className="text-[10px] font-semibold text-white/45 leading-tight mt-0.5">{tr.tagline}</div>
+            </button>
+          ))}
         </div>
 
         {/* quick hints */}
@@ -309,18 +336,18 @@ export default function KartingPage() {
 
         {/* START — always one tap away */}
         <button
-          onClick={() => start(null)}
+          onClick={() => start(null, 'timetrial')}
           className="mt-4 w-full h-[68px] rounded-[22px] bg-gradient-to-r from-rose-500 to-violet-600 font-black shadow-[0_16px_40px_rgba(255,45,85,0.35)] active:scale-[0.98] transition flex items-center gap-3.5 px-5 text-left"
         >
           <span className="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center shrink-0"><Play size={22} strokeWidth={2.6} fill="white" /></span>
           <span className="flex-1">
-            <span className="block text-[17px] leading-tight tracking-wide">НАЧАТЬ ЗАЕЗД</span>
-            <span className="block text-[12px] font-semibold text-white/75">Сразу на старте · {playerName}</span>
+            <span className="block text-[17px] leading-tight tracking-wide">НА ВРЕМЯ</span>
+            <span className="block text-[12px] font-semibold text-white/75">Один на трассе · сразу на старте · {playerName}</span>
           </span>
         </button>
 
         <div className="grid grid-cols-2 gap-2 mt-2.5">
-          <button onClick={() => start(roomCodeGen())} className={`h-11 rounded-2xl ${GLASS} font-bold text-[13px] active:scale-[0.98] flex items-center justify-center gap-2`}>
+          <button onClick={() => start(roomCodeGen(), 'online')} className={`h-11 rounded-2xl ${GLASS} font-bold text-[13px] active:scale-[0.98] flex items-center justify-center gap-2`}>
             <Users size={16} strokeWidth={2.3} className="text-rose-400" />Гонка с друзьями
           </button>
           <div className={`flex gap-1.5 p-1.5 rounded-2xl ${GLASS}`}>
@@ -329,7 +356,7 @@ export default function KartingPage() {
               placeholder="Код" className="flex-1 min-w-0 h-full bg-transparent px-2 font-black uppercase tracking-widest text-center outline-none placeholder:text-white/30 placeholder:font-semibold placeholder:tracking-normal text-sm"
             />
             <button
-              onClick={() => joinCode.trim().length >= 4 && start(joinCode.trim())}
+              onClick={() => joinCode.trim().length >= 4 && start(joinCode.trim(), 'online')}
               className="h-[34px] px-3 rounded-xl bg-white text-black font-black text-[13px] flex items-center gap-1.5 active:scale-[0.96]"
             ><LogIn size={15} strokeWidth={2.6} />Войти</button>
           </div>
@@ -396,14 +423,14 @@ export default function KartingPage() {
               </div>
               <div className="text-[42px] font-black tabular-nums leading-none mt-4 tracking-tight">{result.dnf ? 'СХОД' : fmtTime(result.timeMs)}</div>
               <div className="text-white/60 font-semibold mt-2 text-sm">
-                {result.dnf ? 'Автомат остановил гонку: больше 4 секунд за пределами трассы' : `${result.place} место из ${result.totalRacers} · Зимний картодром`}
+                {result.dnf ? 'Автомат остановил гонку: больше 4 секунд за пределами трассы' : result.totalRacers > 1 ? `${result.place} место из ${result.totalRacers} · ${TRACKS[result.trackId].name}` : `Заезд на время · ${TRACKS[result.trackId].name}`}
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2 mt-5">
               <div className={`${GLASS} rounded-2xl px-3 py-3 text-center`}>
                 <div className="flex items-center justify-center gap-1 text-[10px] uppercase tracking-wider text-white/40 font-bold"><Trophy size={11} strokeWidth={2.6} />Место</div>
-                <div className="font-black text-lg mt-0.5 tabular-nums">{result.dnf ? '—' : result.place}</div>
+                <div className="font-black text-lg mt-0.5 tabular-nums">{result.dnf || result.totalRacers === 1 ? '—' : result.place}</div>
               </div>
               <div className={`${GLASS} rounded-2xl px-3 py-3 text-center`}>
                 <div className="flex items-center justify-center gap-1 text-[10px] uppercase tracking-wider text-white/40 font-bold"><Timer size={11} strokeWidth={2.6} />Время</div>
@@ -431,7 +458,7 @@ export default function KartingPage() {
 
               {!saved ? (
                 <button
-                  onClick={() => { setScores(saveScore({ name: result.name, track: 'snow', timeMs: result.timeMs, laps: 3 })); setSaved(true); }}
+                  onClick={() => { setScores(saveScore({ name: result.name, track: result.trackId, timeMs: result.timeMs, laps: TRACKS[result.trackId].laps })); setSaved(true); }}
                   className="mt-4 w-full h-12 rounded-2xl bg-white text-black font-black active:scale-[0.98] flex items-center justify-center gap-2"
                 ><Star size={17} strokeWidth={2.5} />Сохранить результат в рейтинг</button>
               ) : (
@@ -449,7 +476,7 @@ export default function KartingPage() {
             </>}
 
             <div className="grid grid-cols-2 gap-2 mt-4">
-              <button onClick={() => start(room)} className="h-12 rounded-2xl bg-gradient-to-r from-rose-500 to-violet-600 font-black active:scale-[0.98] flex items-center justify-center gap-2">
+              <button onClick={() => start(room, result.mode ?? raceMode)} className="h-12 rounded-2xl bg-gradient-to-r from-rose-500 to-violet-600 font-black active:scale-[0.98] flex items-center justify-center gap-2">
                 <RotateCcw size={17} strokeWidth={2.6} />Ещё раз
               </button>
               <button onClick={() => { setScreen('menu'); setRoom(null); }} className={`h-12 rounded-2xl ${GLASS} font-bold active:scale-[0.98] flex items-center justify-center gap-2`}>
