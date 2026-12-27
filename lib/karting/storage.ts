@@ -16,8 +16,6 @@ const KEY = 'karting_scores_v1';
 // They get replaced by real online results as the game spreads.
 const SEED: Record<TrackId, number[]> = {
   snow: [71800, 75600, 79800, 84500, 89600],
-  serpentine: [74500, 78200, 82100, 86800, 91500],
-  ring: [54500, 57800, 61200, 64900, 68800],
 };
 const SEED_NAMES = ['Мия', 'Тимур', 'Дана', 'Артём', 'Макс'];
 

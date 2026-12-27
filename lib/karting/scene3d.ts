@@ -612,21 +612,28 @@ export function createKartMesh(colorHex: string, isPlayer: boolean): KartMesh {
   mkWheel(-16, -14.5, false); mkWheel(-16, 14.5, false);
   mkWheel(17, -14, true); mkWheel(17, 14, true);
 
-  // Player marker: white ground ring + bobbing arrow so the player's kart is
-  // unmistakable on a crowded grid (animated in KartGame's render loop).
+  // Player start marker: a white bobbing arrow over the kart with a 'ВЫ'
+  // label above it. Shown only at the start of an online race (KartGame
+  // toggles visibility); timetrial never shows it. No ground ring.
   let marker: THREE.Object3D | undefined;
   if (isPlayer) {
     marker = new THREE.Group();
-    const ringMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.9, roughness: 0.4 });
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(31, 1.8, 10, 40), ringMat);
-    ring.rotation.x = Math.PI / 2; ring.position.y = 1.6;
-    const arrowMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 1.6, roughness: 0.35 });
+    const arrowMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 1.5, roughness: 0.35 });
     const arrow = new THREE.Mesh(new THREE.ConeGeometry(13, 24, 4), arrowMat);
-    arrow.rotation.x = Math.PI; arrow.position.y = 72; arrow.rotation.y = Math.PI / 4;
-    const dotMat = new THREE.MeshStandardMaterial({ color: '#ff2d55', emissive: '#ff2d55', emissiveIntensity: 1.6, roughness: 0.35 });
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(5.5, 12, 10), dotMat);
-    dot.position.y = 90;
-    marker.add(ring, arrow, dot);
+    arrow.rotation.x = Math.PI; arrow.position.y = 178; arrow.rotation.y = Math.PI / 4;
+    const cnv = document.createElement('canvas'); cnv.width = 256; cnv.height = 128;
+    const cx = cnv.getContext('2d');
+    if (cx) {
+      cx.font = '900 82px system-ui, -apple-system, sans-serif';
+      cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      cx.lineWidth = 14; cx.strokeStyle = '#ffffff';
+      cx.strokeText('ВЫ', 128, 66);
+      cx.fillStyle = '#ff2d55'; cx.fillText('ВЫ', 128, 66);
+    }
+    const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cnv), transparent: true, depthTest: false }));
+    label.scale.set(58, 29, 1); label.position.y = 238;
+    marker.add(arrow, label);
+    marker.visible = false;
     group.add(marker);
   }
 

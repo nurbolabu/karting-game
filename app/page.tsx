@@ -153,13 +153,8 @@ async function makeShareCard(r: RaceResult, link: string): Promise<File | null> 
 
 export default function KartingPage() {
   const [screen, setScreen] = useState<'menu' | 'race' | 'finish'>('menu');
-  const [trackId, setTrackId] = useState<TrackId>(() => {
-    try {
-      const v = localStorage.getItem('karting_track_v1');
-      return v === 'serpentine' || v === 'ring' ? v : 'snow';
-    } catch { return 'snow'; }
-  });
-  const [raceMode, setRaceMode] = useState<'online' | 'timetrial'>('timetrial');
+  const trackId: TrackId = 'snow';
+  const [raceMode, setRaceMode] = useState<'online' | 'timetrial'>('online');
   const [room, setRoom] = useState<string | null>(null);
   const [joinCode, setJoinCode] = useState('');
   const [raceKey, setRaceKey] = useState(0);
@@ -181,15 +176,12 @@ export default function KartingPage() {
       const params = new URLSearchParams(location.search);
       const tn = params.get('name');
       if (tn && !saved) setNickInput(tn.slice(0, 16));
-      const tr = params.get('track');
-      if (tr === 'snow' || tr === 'serpentine' || tr === 'ring') setTrackId(tr);
       const r = params.get('room');
       if (r) { setRoom(r.toUpperCase()); setRaceMode('online'); setScreen('race'); }
     } catch { /* noop */ }
   }, []);
 
   useEffect(() => { setScores(loadScores(trackId)); }, [screen, trackId]);
-  useEffect(() => { try { localStorage.setItem('karting_track_v1', trackId); } catch { /* noop */ } }, [trackId]);
 
   const playerName = account?.name || nickInput.trim() || 'Игрок';
   const challengeLink = useMemo(() => {
@@ -313,20 +305,6 @@ export default function KartingPage() {
           </div>
         </div>
 
-        {/* track picker */}
-        <div className="grid grid-cols-3 gap-2 mt-3">
-          {(Object.values(TRACKS) as typeof TRACKS.snow[]).map(tr => (
-            <button
-              key={tr.id}
-              onClick={() => setTrackId(tr.id)}
-              className={`rounded-2xl px-2.5 py-2 text-left border transition active:scale-[0.97] ${trackId === tr.id ? 'bg-rose-500/20 border-rose-400/60 text-white' : `${GLASS} text-white/70`}`}
-            >
-              <div className="font-black text-[12px] leading-tight">{tr.name}</div>
-              <div className="text-[10px] font-semibold text-white/45 leading-tight mt-0.5">{tr.tagline}</div>
-            </button>
-          ))}
-        </div>
-
         {/* quick hints */}
         <div className="flex items-center gap-2 mt-3 text-[11px] font-semibold text-white/55">
           <span className="flex items-center gap-1 bg-white/[0.06] border border-white/10 rounded-full px-2.5 py-1.5"><ChevronLeft size={13} strokeWidth={2.8} />слева — налево</span>
@@ -336,19 +314,19 @@ export default function KartingPage() {
 
         {/* START — always one tap away */}
         <button
-          onClick={() => start(null, 'timetrial')}
+          onClick={() => start(roomCodeGen(), 'online')}
           className="mt-4 w-full h-[68px] rounded-[22px] bg-gradient-to-r from-rose-500 to-violet-600 font-black shadow-[0_16px_40px_rgba(255,45,85,0.35)] active:scale-[0.98] transition flex items-center gap-3.5 px-5 text-left"
         >
           <span className="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center shrink-0"><Play size={22} strokeWidth={2.6} fill="white" /></span>
           <span className="flex-1">
-            <span className="block text-[17px] leading-tight tracking-wide">НА ВРЕМЯ</span>
-            <span className="block text-[12px] font-semibold text-white/75">Один на трассе · сразу на старте · {playerName}</span>
+            <span className="block text-[17px] leading-tight tracking-wide">ГОНКА ОНЛАЙН</span>
+            <span className="block text-[12px] font-semibold text-white/75">С друзьями по коду · до 8 гонщиков · {playerName}</span>
           </span>
         </button>
 
         <div className="grid grid-cols-2 gap-2 mt-2.5">
-          <button onClick={() => start(roomCodeGen(), 'online')} className={`h-11 rounded-2xl ${GLASS} font-bold text-[13px] active:scale-[0.98] flex items-center justify-center gap-2`}>
-            <Users size={16} strokeWidth={2.3} className="text-rose-400" />Гонка с друзьями
+          <button onClick={() => start(null, 'timetrial')} className={`h-11 rounded-2xl ${GLASS} font-bold text-[13px] active:scale-[0.98] flex items-center justify-center gap-2`}>
+            <Timer size={16} strokeWidth={2.3} className="text-rose-400" />На время
           </button>
           <div className={`flex gap-1.5 p-1.5 rounded-2xl ${GLASS}`}>
             <input

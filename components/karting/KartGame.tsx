@@ -504,7 +504,11 @@ export default function KartGame({ trackId, mode, playerName, racerCount, roomCo
       for (const w of mesh.wheels) w.rotation.z -= spin;
       for (const ax of mesh.frontAxles) ax.rotation.y = -k.steer * 0.45;
       for (const bm of mesh.brakeMats) bm.emissiveIntensity = k.braking ? 3.4 : 0.25;
-      if (mesh.marker) mesh.marker.position.y = 4 + Math.sin(performance.now() / 280) * 4;
+      if (mesh.marker) {
+        // Start arrow with 'ВЫ': online lobby countdown only, never in timetrial.
+        mesh.marker.visible = mode === 'online' && phaseRef.current === 'countdown';
+        if (mesh.marker.visible) mesh.marker.position.y = 4 + Math.sin(performance.now() / 280) * 4;
+      }
     }
 
     renderer.render(scene, camera);
@@ -538,10 +542,6 @@ export default function KartGame({ trackId, mode, playerName, racerCount, roomCo
     for (const k of karts) {
       ctx.fillStyle = k.kind === 'player' ? '#ff2d55' : k.color;
       ctx.beginPath(); ctx.arc(mx(k.x), my(k.y), k.kind === 'player' ? 4.2 : 3, 0, Math.PI * 2); ctx.fill();
-      if (k.kind === 'player') {
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.arc(mx(k.x), my(k.y), 6.2, 0, Math.PI * 2); ctx.stroke();
-      }
     }
   };
 
@@ -855,11 +855,11 @@ export default function KartGame({ trackId, mode, playerName, racerCount, roomCo
       {/* countdown */}
       {phase === 'countdown' && (
         <div className="absolute inset-0 z-40 flex flex-col items-center justify-center pointer-events-none">
-          <div key={count} className="text-[120px] font-black text-white drop-shadow-[0_6px_0_rgba(0,0,0,0.45)] animate-ping-once leading-none">
+          <div key={count} className="text-[84px] font-black text-white drop-shadow-[0_6px_0_rgba(0,0,0,0.45)] animate-ping-once leading-none">
             {count === 0 ? 'GO!' : count}
           </div>
           <div className="text-white/80 font-bold mt-2 bg-black/40 rounded-full px-4 py-1">Держи левую / правую половину экрана — руль</div>
-          <div className="text-white font-black mt-2 bg-rose-600/85 rounded-full px-4 py-1.5 text-sm">Твоя машина — под белой стрелкой</div>
+          {mode === 'online' && <div className="text-white font-black mt-2 bg-rose-600/85 rounded-full px-4 py-1.5 text-sm">Твоя машина — под стрелкой с надписью ВЫ</div>}
         </div>
       )}
 
