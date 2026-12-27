@@ -110,10 +110,14 @@ async function makeShareCard(r: RaceResult, link: string): Promise<File | null> 
       x.fillRect(i * 40, 1000 + j * 40, 40, 40);
     }
     x.textAlign = 'center'; x.fillStyle = '#fff';
-    x.font = '900 64px system-ui, sans-serif';
-    x.fillText('ЗИМНИЙ КАРТОДРОМ', 540, 210);
-    x.font = '700 44px system-ui, sans-serif'; x.globalAlpha = 0.85;
-    x.fillText('Новогодняя гонка под гирляндами', 540, 285);
+    x.font = '900 42px system-ui, sans-serif';
+    try { (x as any).letterSpacing = '14px'; } catch { /* noop */ }
+    x.fillText('THREADS GAMES', 540, 165);
+    try { (x as any).letterSpacing = '0px'; } catch { /* noop */ }
+    x.font = '900 118px system-ui, sans-serif';
+    x.fillText('КАРТИНГ', 540, 290);
+    x.font = '700 42px system-ui, sans-serif'; x.globalAlpha = 0.85;
+    x.fillText('Зимний картодром · снег · день', 540, 360);
     x.globalAlpha = 1;
     x.font = '900 190px system-ui, sans-serif';
     x.fillText(fmtTime(r.timeMs), 540, 540);
@@ -203,8 +207,8 @@ export default function KartingPage() {
 
   const shareText = result
     ? result.totalRacers > 1
-      ? `Мой результат в зимнем картинге: ${fmtTime(result.timeMs)} — ${result.place} место из ${result.totalRacers} (макс. ${result.topSpeedKmh} км/ч). Побей его — гонка в 1 клик, без регистрации:`
-      : `Мой результат на время (${TRACKS[result.trackId].name}): ${fmtTime(result.timeMs)} (макс. ${result.topSpeedKmh} км/ч). Побей его — гонка в 1 клик, без регистрации:`
+      ? `Threads Games · Картинг. Мой результат: ${fmtTime(result.timeMs)} — ${result.place} место из ${result.totalRacers} (макс. ${result.topSpeedKmh} км/ч). Побей его — гонка в 1 клик, без регистрации:`
+      : `Threads Games · Картинг. Мой результат на время (${TRACKS[result.trackId].name}): ${fmtTime(result.timeMs)} (макс. ${result.topSpeedKmh} км/ч). Побей его — гонка в 1 клик, без регистрации:`
     : '';
 
   const shareThreads = async () => {
@@ -253,8 +257,9 @@ export default function KartingPage() {
         {/* header */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-[28px] font-black italic uppercase leading-[0.95] tracking-tight">Зимний<br />картодром</h1>
-            <p className="text-[10px] uppercase tracking-[0.28em] text-white/40 font-bold mt-2.5">3 круга · снег · до 8 гонщиков</p>
+            <div className="tg-eyebrow">Threads Games</div>
+            <h1 className="tg-title text-[44px] mt-2.5">Картинг</h1>
+            <p className="text-[10px] uppercase tracking-[0.28em] text-white/40 font-bold mt-2.5">Зимний картодром · 3 круга · снег</p>
           </div>
           <div className="text-right shrink-0 pt-0.5">
             <div className="text-[21px] font-black italic uppercase leading-none text-red-400">Лёд</div>
@@ -366,6 +371,10 @@ export default function KartingPage() {
           ))}
           {scores.length === 0 && <div className="px-4 py-5 text-white/45 text-sm font-medium">Пока пусто — стань первым.</div>}
         </div>
+        <div className="mt-12 text-center">
+          <div className="tg-eyebrow opacity-50">Threads Games</div>
+          <p className="text-[10px] uppercase tracking-[0.24em] text-white/30 font-bold mt-2">серия мини-игр · картинг</p>
+        </div>
       </div>
 
       {/* finish overlay */}
@@ -373,6 +382,7 @@ export default function KartingPage() {
         <div className="fixed inset-0 z-[110] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-4 overflow-y-auto">
           <div className="w-full max-w-md bg-[#121319]/95 border border-white/10 rounded-[28px] p-6 shadow-2xl my-auto backdrop-blur-xl">
             <div className="flex flex-col items-center text-center">
+              <div className="tg-eyebrow text-[10px] mb-4">Threads Games · Картинг</div>
               <div className={`w-[72px] h-[72px] rounded-[22px] flex items-center justify-center shadow-xl ${result.dnf ? 'bg-red-600/20 border border-red-500/40 text-red-400' : 'bg-gradient-to-br from-[#ff5a3c] to-[#d92c1e] text-white'}`}>
                 {result.dnf ? <Flag size={34} strokeWidth={2.2} /> : result.place === 1 ? <Trophy size={34} strokeWidth={2.2} /> : <Flag size={34} strokeWidth={2.2} />}
               </div>

@@ -799,14 +799,14 @@ export default function KartGame({ trackId, mode, playerName, racerCount, roomCo
             <Trophy size={17} strokeWidth={2.4} className="text-red-400 shrink-0" />
             <div>
               <div className="text-[9px] uppercase tracking-[0.14em] text-white/50 font-bold">{mode === 'timetrial' ? 'На время' : 'Позиция'}</div>
-              <div className="text-lg font-black leading-none tabular-nums">{mode === 'timetrial' ? 'Соло' : <>{hud.pos}<span className="text-white/45 text-[13px]">/{hud.racers}</span></>}</div>
+              <div className="text-lg font-black italic leading-none tabular-nums">{mode === 'timetrial' ? 'Соло' : <>{hud.pos}<span className="text-white/45 text-[13px]">/{hud.racers}</span></>}</div>
             </div>
           </div>
           <div className="bg-black/45 border border-white/10 backdrop-blur-md rounded-2xl px-3 py-2 text-white flex items-center gap-2.5">
             <Flag size={17} strokeWidth={2.4} className="text-rose-300 shrink-0" />
             <div>
               <div className="text-[9px] uppercase tracking-[0.14em] text-white/50 font-bold">{TRACKS[trackId].closed ? 'Круг' : 'Дистанция'}</div>
-              <div className="text-lg font-black leading-none tabular-nums">{TRACKS[trackId].closed ? `${hud.lap}/${hud.laps}` : fmt(hud.time)}</div>
+              <div className="text-lg font-black italic leading-none tabular-nums">{TRACKS[trackId].closed ? `${hud.lap}/${hud.laps}` : fmt(hud.time)}</div>
             </div>
           </div>
         </div>
@@ -815,7 +815,7 @@ export default function KartGame({ trackId, mode, playerName, racerCount, roomCo
             <Timer size={17} strokeWidth={2.4} className="text-red-300 shrink-0" />
             <div>
               <div className="text-[9px] uppercase tracking-[0.14em] text-white/50 font-bold">Время</div>
-              <div className="text-lg font-black leading-none tabular-nums">{fmt(hud.time)}</div>
+              <div className="text-lg font-black italic leading-none tabular-nums">{fmt(hud.time)}</div>
             </div>
           </div>
           <button onClick={() => setMuted(m => !m)} className="bg-black/45 border border-white/10 backdrop-blur-md text-white rounded-full w-9 h-9 flex items-center justify-center pointer-events-auto" aria-label="Звук">
@@ -864,6 +864,7 @@ export default function KartGame({ trackId, mode, playerName, racerCount, roomCo
       {phase === 'lobby' && (
         <div className="absolute inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-sm bg-[#14161a] text-white rounded-3xl p-5 shadow-2xl">
+            <div className="tg-eyebrow text-[10px] mb-2">Threads Games · Картинг</div>
             <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-white/50 font-bold"><Users size={14} strokeWidth={2.5} className="text-rose-400" />Онлайн-гонка · комната</div>
             <div className="text-3xl font-black tracking-widest mt-1">{roomCode}</div>
             <p className="text-sm text-white/60 mt-1">Скинь ссылку друзьям — до {racerCount} человек. Остальные места займут живые соперники-боты, чтобы не ждать.</p>

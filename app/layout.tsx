@@ -3,10 +3,10 @@ import type { ReactNode } from 'react';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Зимний картодром — гонки онлайн',
-  description: 'Топ-даун картинг: зимняя трасса, до 8 гонщиков онлайн, боты добирают сетку. Нажми и гоняйся!',
+  title: 'Threads Games · Картинг — гонки онлайн',
+  description: 'Threads Games · Картинг: зимняя трасса, гонка онлайн до 8 игроков или заезд на время. Нажми и гоняйся!',
   openGraph: {
-    title: 'Зимний картодром: побей мой результат!',
+    title: 'Threads Games · Картинг: побей мой результат!',
     description: 'Нажми на ссылку и сразу гоняйся онлайн или на время.',
     type: 'website',
   },
